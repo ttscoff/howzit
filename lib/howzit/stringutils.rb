@@ -269,12 +269,18 @@ module Howzit
                    end
           new_lines = line.split_line(width)
 
-          while new_lines.length > 1 && new_lines[1].length + indent.length > width
+          while new_lines.length > 1 && new_lines[1] && !new_lines[1].empty? &&
+                new_lines[1].length + indent.length > width
             output.push new_lines[0]
 
             new_lines = new_lines[1].split_line(width, indent)
           end
-          output += [new_lines[0], indent + new_lines[1]]
+
+          if new_lines[1] && !new_lines[1].empty?
+            output += [new_lines[0], indent + new_lines[1]]
+          else
+            output.push new_lines[0]
+          end
         else
           output.push line
         end
@@ -321,6 +327,7 @@ module Howzit
     ##
     def split_line(width, indent = '')
       line = dup
+      width = 1 if width.nil? || width < 1
       at = line.index(/\s/)
       last_at = at
 
@@ -330,9 +337,9 @@ module Howzit
       end
 
       if last_at.nil?
-        [indent + line[0, width], line[width, line.length]]
+        [indent + line[0, width].to_s, line[width, line.length].to_s]
       else
-        [indent + line[0, last_at], line[last_at + 1, line.length]]
+        [indent + line[0, last_at].to_s, line[last_at + 1, line.length].to_s]
       end
     end
 

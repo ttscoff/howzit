@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'spec_helper'
+require 'timeout'
 
 describe 'StringUtils' do
   describe '#render_named_placeholders' do
@@ -117,6 +118,69 @@ describe 'StringUtils' do
       text = "Just some content\nWithout metadata\n"
       meta = text.metadata
       expect(meta).to eq({})
+    end
+  end
+
+  describe '#split_line' do
+    it 'returns an empty string instead of nil when the input is empty' do
+      parts = ''.split_line(20)
+
+      expect(parts).to eq(['', ''])
+      expect(parts[1]).to be_a(String)
+    end
+
+    it 'returns two strings when hard-breaking a word' do
+      parts = 'abcdefghij'.split_line(4)
+
+      expect(parts).to eq(%w[abcd efghij])
+      expect(parts).to all(be_a(String))
+    end
+
+    it 'returns two strings when the width is past the end of a short word' do
+      parts = 'in'.split_line(3)
+
+      expect(parts).to all(be_a(String))
+      expect(parts[1]).not_to be_nil
+    end
+  end
+
+  describe '#wrap' do
+    let(:checklist) do
+      <<~TEXT.chomp
+        - [ ] The EdDSA key matching SUPublicEDKey is in the login keychain
+        - [ ] Keychain profile Developer-notarytool exists (`xcrun notarytool store-credentials`)
+        - [ ] The default AWS credentials can write to s3://abyss.designheresy.com/nvalt/
+      TEXT
+    end
+
+    it 'wraps a bullet to the indent of the marker' do
+      text = '- confirm the signing identity is installed'
+
+      expect(text.wrap(20)).to eq("- confirm the\n  signing identity is\n  installed")
+    end
+
+    it 'does not raise for narrow widths on an @before checklist' do
+      (1..10).each do |width|
+        expect { checklist.wrap(width) }.not_to raise_error
+      end
+    end
+
+    it 'does not raise for a 20-column frame (cols - 4)' do
+      expect { checklist.wrap(20 - 4) }.not_to raise_error
+      expect { checklist.wrap(20) }.not_to raise_error
+
+      wrapped = checklist.wrap(20).gsub(/\s+/, '')
+      expect(wrapped).to include('SUPublicEDKey')
+      expect(wrapped).to include('s3://abyss.designheresy.com/nvalt/')
+    end
+
+    it 'finishes when the width is not positive' do
+      expect do
+        Timeout.timeout(2) do
+          checklist.wrap(0)
+          checklist.wrap(-4)
+        end
+      end.not_to raise_error
     end
   end
 end
