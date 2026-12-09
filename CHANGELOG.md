@@ -1,3 +1,11 @@
+### 2.1.51
+
+2026-12-09 12:12
+
+#### FIXED
+
+- **@before notes** stay yellow on every line of the box, and **@after notes** stay bold white the same way
+
 ### 2.1.50
 
 2026-12-09 10:27
