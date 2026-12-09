@@ -163,3 +163,64 @@ describe Howzit::Topic do
     end
   end
 end
+
+describe 'note box colors' do
+  let(:topic) do
+    Howzit::Topic.new(
+      'Deploy',
+      <<~MD
+        @before
+        - [ ] The EdDSA key matching SUPublicEDKey is in the login keychain
+        - [ ] Keychain profile Developer-notarytool exists (`xcrun notarytool store-credentials`)
+        @end
+
+        @after
+        - [ ] The default AWS credentials can write to s3://abyss.designheresy.com/nvalt/ and then verify the appcast
+        @end
+
+        @run(true) Ship
+      MD
+    )
+  end
+
+  before do
+    Howzit::Color.coloring = true
+    allow(Howzit::Prompt).to receive(:yn).and_return(true)
+  end
+
+  def note_lines(box)
+    box.lines[1..-2].reject do |line|
+      line.sub(/\A.*?│/, '').sub(/│.*\z/, '').gsub(/\e\[[\d;]*m/, '').strip.empty?
+    end
+  end
+
+  def keeps_color?(line, code)
+    inner = line.sub(/\A.*?│/, '').sub(/│.*\z/, '')
+    prefix = inner[/\A(?:\e\[[\d;]*m)*/] || ''
+    prefix.include?(code)
+  end
+
+  it 'keeps the before color on every wrapped line' do
+    lines = note_lines(capture_stdout { topic.confirm_prereqs(60) })
+
+    expect(lines.length).to be > 1
+    expect(lines).to all(satisfy { |line| keeps_color?(line, "\e[33m") })
+  end
+
+  it 'keeps the after color on every wrapped line' do
+    box = capture_stdout { topic.show_postreqs(60) }
+    lines = note_lines(box)
+
+    expect(lines.length).to be > 1
+    expect(lines).to all(satisfy { |line| keeps_color?(line, "\e[37m") })
+  end
+
+  def capture_stdout
+    original = $stdout
+    $stdout = StringIO.new
+    yield
+    $stdout.string
+  ensure
+    $stdout = original
+  end
+end

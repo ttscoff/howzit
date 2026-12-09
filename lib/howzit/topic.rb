@@ -238,12 +238,18 @@ module Howzit
       @results[:errors].positive? && !Howzit.options[:force]
     end
 
+    # Color each line on its own. The box resets an open color at the
+    # end of the first line, which would leave the rest uncolored.
+    def color_note_lines(text, color)
+      text.split("\n", -1).map { |line| "{#{color}}#{line}{x}" }.join("\n").c
+    end
+
     def confirm_prereqs(cols)
       prereqs = all_prereqs
       return if prereqs.empty?
 
       begin
-        puts TTY::Box.frame("{by}#{prereqs.join("\n\n").wrap(cols - 4)}{x}".c, width: cols)
+        puts TTY::Box.frame(color_note_lines(prereqs.join("\n\n").wrap(cols - 4), 'by'), width: cols)
       rescue Errno::EPIPE
         # Pipe closed, ignore
       end
@@ -257,7 +263,7 @@ module Howzit
 
       # Wrap each line individually to preserve structure
       wrapped_content = postreqs.join("\n\n").split(/\n/).map { |line| line.wrap(cols - 4) }.join("\n")
-      puts TTY::Box.frame("{bw}#{wrapped_content}{x}".c, width: cols)
+      puts TTY::Box.frame(color_note_lines(wrapped_content, 'bw'), width: cols)
     rescue Errno::EPIPE
       # Pipe closed, ignore
     end
