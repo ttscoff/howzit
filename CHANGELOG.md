@@ -1,3 +1,11 @@
+### 2.1.50
+
+2026-12-09 10:27
+
+#### FIXED
+
+- **Prerequisite lists** no longer crash in a narrow terminal when wrapping leaves a short remainder
+
 ### 2.1.49
 
 2026-10-21 05:15
